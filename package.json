@@ -5,6 +5,10 @@
   "description": "Patient Zero Day: a co-op cyber outbreak game for the Board tabletop console",
   "type": "module",
   "scripts": {
+    "preview": "node build.mjs --serve",
+    "pack": "node build.mjs --pack",
+    "test": "node test/rules.mjs && node test/table.mjs",
+    "balance": "node test/sim.mjs",
     "pieces": "node tools/piece-finder/build.mjs"
   },
   "dependencies": { "@board.fun/web-sdk": "1.0.0-beta.6.1" },
