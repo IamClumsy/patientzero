@@ -1,10 +1,10 @@
 // The company network: 4 zones of 10 machines. Machine number = zone * 10 + index.
 export const W = 1920, H = 1080;
-export const ZONES = [{name: 'OFFICE', color: '#6fb7c9'}, {name: 'CLOUD', color: '#8fa8e8'}, {name: 'FACTORY', color: '#c9a06f'}, {name: 'DATA CENTER', color: '#c98fb0'}];
-// attack k lives in zone k
+export const ZONES = [{name: 'OFFICE', color: '#ff3355'}, {name: 'CLOUD', color: '#00eaff'}, {name: 'FACTORY', color: '#39ff4a'}, {name: 'DATA CENTER', color: '#5b8bff'}];
+// attack k lives in zone k and shares its color. Purple, orange, yellow and pink are kept for the players' robots.
 export const ATTACKS = [
-  {name: 'Ransomware', color: '#ff5a4f', shape: 'square'}, {name: 'Credential thief', color: '#b48cff', shape: 'triangle'},
-  {name: 'Worm', color: '#4fd08a', shape: 'circle'}, {name: 'Backdoor', color: '#ffb93e', shape: 'diamond'}];
+  {name: 'Ransomware', color: '#ff3355', shape: 'square'}, {name: 'Credential thief', color: '#00eaff', shape: 'triangle'},
+  {name: 'Worm', color: '#39ff4a', shape: 'circle'}, {name: 'Backdoor', color: '#5b8bff', shape: 'diamond'}];
 const POS = [[112, 232], [292, 218], [474, 232], [660, 220], [200, 344], [386, 350], [572, 340], [752, 336], [112, 470], [296, 474]];
 const NAMES = [
   ['Reception', 'HR Laptop', 'Payroll', 'Mail Server', 'Guest Wi-Fi', 'Help Desk', 'Sales Desk', 'CEO Laptop', 'Print Server', 'Meeting Room'],

@@ -4,7 +4,7 @@ import * as dev from './device.js';
 import * as snd from './sound.js';
 
 const $ = q => document.querySelector(q), svg = $('#table'), ui = $('#ui');
-const INK = '#efe9da', MUTE = '#a3aca6', BG = '#14181a', RED = '#ff5a4f';
+const INK = '#f6f5ff', MUTE = '#aab0d6', BG = '#080812', RED = '#ff3355';
 const wait = ms => new Promise(r => setTimeout(r, FAST ? 5 : ms)), clone = o => JSON.parse(JSON.stringify(o));
 const FAST = /[?&]fast/.test(location.search);      // tests only
 // seats run clockwise from the bottom left; seats 2 and 3 sit across the table, so theirs is drawn upside down
@@ -24,23 +24,32 @@ const shape = (k, x, y, r, c = ATTACKS[k].color) => { const f = `fill="${c}"`; r
   triangle: `<path d="M${x} ${y - r * 1.3}L${x + r * 1.25} ${y + r}H${x - r * 1.25}Z" ${f}/>`, diamond: `<path d="M${x} ${y - r * 1.4}L${x + r * 1.4} ${y}L${x} ${y + r * 1.4}L${x - r * 1.4} ${y}Z" ${f}/>`}[ATTACKS[k].shape]; };
 const text = (x, y, t, size, color = INK, cls = 'b', anchor = 'middle', more = '') => `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}" font-size="${size}" fill="${color}" ${more}>${t}</text>`;
 const flip = () => !!s && phase !== 'crisis' && top(seats[s.turn]);
-const color = i => E.ROLES[s.players[i].role].color;
+/* a color belongs to the robot, not the role: each seat picks the one that matches, and the game remembers it for that robot */
+const HUES = ['#b14dff', '#ff8a1f', '#fff03a', '#ff4fc3'];
+let hues = [null, null, null, null], known = {};
+try { known = JSON.parse(localStorage.getItem('patientzero.robots')) || {}; } catch (e) { /* no storage: ask again next time */ }
+const learn = seat => { if (glyphs[seat]) { known[glyphs[seat]] = hues[seat]; try { localStorage.setItem('patientzero.robots', JSON.stringify(known)); } catch (e) { /* fine */ } } };
+function wear(seat, c) { const o = hues.findIndex((h, i) => h === c && i !== seat); if (o >= 0) hues[o] = hues[seat] || HUES.find(h => h !== c && !hues.includes(h)); hues[seat] = c; }
+const lookOf = (role, seat) => ({...E.ROLES[role], color: hues[seat] || E.ROLES[role].color});
+const color = i => lookOf(s.players[i].role, seats[i]).color;
+/* neon without blur filters, which would be slow on the Board: a wide faint stroke under a thin bright one */
+const glow = (el, c, w) => el(`stroke="${c}" stroke-width="${w * 4}" stroke-opacity=".12"`) + el(`stroke="${c}" stroke-width="${w * 2.2}" stroke-opacity=".28"`) + el(`stroke="${c}" stroke-width="${w}"`);
 
-Lz.innerHTML = [[24, 156], [1096, 156], [24, 546], [1096, 546]].map(([x, y], z) => `<rect x="${x}" y="${y}" width="800" height="378" rx="26" fill="${ZONES[z].color}" opacity=".07"/>`).join('') + '<g id="znames"></g>';
+Lz.innerHTML = [[24, 156], [1096, 156], [24, 546], [1096, 546]].map(([x, y], z) => `<rect x="${x}" y="${y}" width="800" height="378" rx="26" fill="${ZONES[z].color}" opacity=".06"/><rect x="${x}" y="${y}" width="800" height="378" rx="26" fill="none" stroke="${ZONES[z].color}" stroke-width="2" stroke-opacity=".45"/>`).join('') + '<g id="znames"></g>';
 
 function drawMap() {
   const f = flip(), iso = view.iso, off = E.hasRole(s, 'hunter') && phase === 'turn' ? s.forecast.slice(0, E.rate(s)) : [];
   $('#znames').innerHTML = [[585, 470], [1335, 470], [585, 628], [1335, 628]].map(([x, y], z) => text(x, y, ZONES[z].name, 25, ZONES[z].color, 'h', 'middle', `letter-spacing="5" ${f ? `transform="rotate(180 ${x} ${y - 9})"` : ''}`)
     + (view.cured[z] ? `<g ${f ? `transform="rotate(180 ${x} ${y - 9})"` : ''}>${text(x, y + (f ? 30 : 30), ATTACKS[z].name + ' eradicated', 19, ATTACKS[z].color)}</g>` : '')).join('');
-  Ll.innerHTML = LINKS.map(([a, b]) => { const p = NODES[a], q = NODES[b], cut = iso.includes(a) || iso.includes(b); return `<path d="M${p.x} ${p.y}L${q.x} ${q.y}" stroke="${cut ? '#525c5e' : '#5b676a'}" stroke-width="4" ${cut ? 'stroke-dasharray="3 13" stroke-linecap="round"' : ''}/>`; }).join('');
+  Ll.innerHTML = LINKS.map(([a, b]) => { const p = NODES[a], q = NODES[b], cut = iso.includes(a) || iso.includes(b); return `<path d="M${p.x} ${p.y}L${q.x} ${q.y}" stroke="${cut ? '#454b80' : '#4d5494'}" stroke-width="4" ${cut ? 'stroke-dasharray="3 13" stroke-linecap="round"' : ''}/>`; }).join('');
   Ln.innerHTML = NODES.map((n, i) => {
     const {x, y} = n, v = view.inf[i].flatMap((c, k) => Array(c).fill(k)), closed = iso.includes(i), al = view.alerts.find(a => a.n === i), held = s.players.some(p => p.node === i), pickable = mode && mode.nodes.includes(i);
     let g = `<circle cx="${x}" cy="${y}" r="66" fill="transparent"/>`;
     if (v.length === 3) g += `<circle cx="${x}" cy="${y}" r="${held ? 84 : 70}" fill="${RED}" opacity=".17"/>`;
     if (off.includes(i)) g += `<circle cx="${x}" cy="${y}" r="${held ? 84 : 61}" fill="none" stroke="${INK}" stroke-width="3" stroke-dasharray="10 9"/>`;
     if (pickable) g += `<circle class="pulse" cx="${x}" cy="${y}" r="${held ? 78 : 58}" fill="${color(s.turn)}" fill-opacity=".25" stroke="${color(s.turn)}" stroke-width="6"/>`;
-    g += closed ? `<path d="${[0, 1, 2, 3, 4, 5].map((k, j) => { const a = k * Math.PI / 3 + Math.PI / 6; return `${j ? 'L' : 'M'}${(x + 50 * Math.cos(a)).toFixed(1)} ${(y + 50 * Math.sin(a)).toFixed(1)}`; }).join('')}Z" fill="#222a2c" stroke="${INK}" stroke-width="5"/>`
-      : `<circle cx="${x}" cy="${y}" r="42" fill="#222a2c" stroke="${v.length ? ATTACKS[v[0]].color : '#7b8687'}" stroke-width="4"/>`;
+    g += closed ? `<path d="${[0, 1, 2, 3, 4, 5].map((k, j) => { const a = k * Math.PI / 3 + Math.PI / 6; return `${j ? 'L' : 'M'}${(x + 50 * Math.cos(a)).toFixed(1)} ${(y + 50 * Math.sin(a)).toFixed(1)}`; }).join('')}Z" fill="#12122a" stroke="${INK}" stroke-width="5"/>`
+      : v.length ? glow(q => `<circle cx="${x}" cy="${y}" r="42" fill="${q.includes('opacity') ? 'none' : '#12122a'}" ${q}/>`, ATTACKS[v[0]].color, 5) : `<circle cx="${x}" cy="${y}" r="42" fill="#12122a" stroke="#6a72b8" stroke-width="4"/>`;
     if (closed && !held) g += `<path d="M${x - 13} ${y - 3}h26v20h-26zM${x - 8} ${y - 3}v-7a8 8 0 0 1 16 0v7" fill="none" stroke="${INK}" stroke-width="4"/>`;
     else if (!held && s.sampled[i] && v.length) g += text(x, y + 7, 'sampled', 17, MUTE);
     // infections ride outside the rim, clear of any piece standing here
@@ -62,8 +71,8 @@ function spot(i) {      // where the role is drawn: on its machine, under a drag
 function drawTokens() {
   if (!s) { Lt.innerHTML = ''; return; }
   Lt.innerHTML = s.players.map((p, i) => {
-    const r = E.ROLES[p.role], [x, y] = spot(i), pc = pieceOf(i), here = pc && Math.hypot(pc.x - x, pc.y - y) < 70, act = phase === 'turn' && i === s.turn, up = top(seats[i]);
-    const halo = `<circle cx="${x}" cy="${y}" r="60" fill="none" stroke="${r.color}" stroke-width="${act ? 8 : 4}" ${act ? 'class="pulse"' : ''}/>`;
+    const r = lookOf(p.role, seats[i]), [x, y] = spot(i), pc = pieceOf(i), here = pc && Math.hypot(pc.x - x, pc.y - y) < 70, act = phase === 'turn' && i === s.turn, up = top(seats[i]);
+    const halo = `<g ${act ? 'class="pulse"' : ''}>${glow(q => `<circle cx="${x}" cy="${y}" r="60" fill="none" ${q}/>`, r.color, act ? 8 : 4)}</g>`;
     if (here) return halo;
     if (pc) return `<circle class="pulse" cx="${x}" cy="${y}" r="60" fill="${r.color}" fill-opacity=".18" stroke="${r.color}" stroke-width="5" stroke-dasharray="14 10"/><path d="M${pc.x} ${pc.y}L${x} ${y}" stroke="${r.color}" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round"/>${letter(x, y, r, up)}`;
     return `<g data-tok="${i}">${halo}<circle cx="${x + 3}" cy="${y + 6}" r="45" opacity=".4"/><circle cx="${x}" cy="${y}" r="44" fill="${r.color}"/><circle cx="${x}" cy="${y}" r="35" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="3"/>${letter(x, y, r, up, BG)}</g>`;
@@ -72,16 +81,16 @@ function drawTokens() {
 const letter = (x, y, r, up, c = r.color) => text(x, y + 13, r.letter, 38, c, 'h', 'middle', up ? `transform="rotate(180 ${x} ${y})"` : '');
 function drawCore() {
   const L = E.level(s), arc = 360 / L.maxBreach, P = (r, d) => { const a = (d - 90) * Math.PI / 180; return `${960 + r * Math.cos(a)} ${540 + r * Math.sin(a)}`; };
-  let g = `<circle cx="960" cy="540" r="126" fill="${BG}" stroke="#3a4446" stroke-width="3"/>`;
+  let g = `<circle cx="960" cy="540" r="126" fill="${BG}" stroke="#3a3f75" stroke-width="3"/>`;
   if (phase === 'crisis' && cr) {
-    const left = Math.max(0, cr.left), f = left / cr.len, c = left < 15000 ? RED : '#ffb93e', n = Math.ceil(left / 1000);
-    g += `<circle cx="960" cy="540" r="112" fill="none" stroke="#394346" stroke-width="13"/><circle cx="960" cy="540" r="112" fill="none" stroke="${c}" stroke-width="13" stroke-dasharray="${(703.7 * f).toFixed(1)} 704" transform="rotate(-90 960 540)"/>`;
+    const left = Math.max(0, cr.left), f = left / cr.len, c = left < 15000 ? RED : '#f6f5ff', n = Math.ceil(left / 1000);
+    g += `<circle cx="960" cy="540" r="112" fill="none" stroke="#2a2d55" stroke-width="13"/><circle cx="960" cy="540" r="112" fill="none" stroke="${c}" stroke-width="13" stroke-dasharray="${(703.7 * f).toFixed(1)} 704" transform="rotate(-90 960 540)"/>`;
     for (const t of ['', 'transform="rotate(180 960 540)"']) g += text(960, 606, n, 66, c, 'h', 'middle', t);
-    g += `<path d="M880 540H1040" stroke="#3a4446" stroke-width="2"/>`;
+    g += `<path d="M880 540H1040" stroke="#3a3f75" stroke-width="2"/>`;
   } else {
-    for (let i = 0; i < L.maxBreach; i++) g += `<path d="M${P(112, i * arc + 3)}A112 112 0 0 1 ${P(112, (i + 1) * arc - 3)}" fill="none" stroke="${i < view.breaches ? RED : '#394346'}" stroke-width="13"/>`;
+    for (let i = 0; i < L.maxBreach; i++) g += `<path d="M${P(112, i * arc + 3)}A112 112 0 0 1 ${P(112, (i + 1) * arc - 3)}" fill="none" stroke="${i < view.breaches ? RED : '#2a2d55'}" stroke-width="13"/>`;
     for (const t of ['', 'transform="rotate(180 960 540)"']) g += text(960, 593, `$${view.money.toFixed(1)}M`, 32, view.money < 1.5 ? RED : INK, 'h', 'middle', t) + text(960, 617, `DAY ${Math.min(s.day, L.days)} / ${L.days}`, 18, s.day > L.days - 5 ? RED : MUTE, 'b', 'middle', t);
-    ATTACKS.forEach((a, k) => { const x = 894 + k * 44; g += view.cured[k] ? `<circle cx="${x}" cy="540" r="17" fill="${a.color}"/><path d="M${x - 8} 540l6 6l10 -12" stroke="${BG}" stroke-width="4" fill="none"/>` : `<circle cx="${x}" cy="540" r="17" fill="none" stroke="#4b5759" stroke-width="3"/>` + shape(k, x, 540, 6.5); });
+    ATTACKS.forEach((a, k) => { const x = 894 + k * 44; g += view.cured[k] ? `<circle cx="${x}" cy="540" r="17" fill="${a.color}"/><path d="M${x - 8} 540l6 6l10 -12" stroke="${BG}" stroke-width="4" fill="none"/>` : `<circle cx="${x}" cy="540" r="17" fill="none" stroke="#454b80" stroke-width="3"/>` + shape(k, x, 540, 6.5); });
   }
   if (ticker) for (const t of ['', 'transform="rotate(180 960 540)"']) { const ls = wrap(ticker, 25); g += `<g ${t}><rect x="834" y="676" width="252" height="${ls.length * 25 + 16}" rx="10" fill="${BG}" opacity=".92"/>${ls.map((l, i) => text(960, 702 + i * 25, l, 21, INK)).join('')}</g>`; }
   Lc.innerHTML = g;
@@ -94,16 +103,17 @@ function drawPanels() {
   Lp.innerHTML = SEATS.map(([x, y], seat) => {
     const i = phase === 'setup' ? -1 : seats.indexOf(seat), role = phase === 'setup' ? join[seat] : i >= 0 ? s.players[i].role : null; let g = '';
     if (phase !== 'setup' && !role) return '';
-    const r = role && E.ROLES[role], on = phase === 'turn' && i === s.turn;
-    g += `<rect x="${x}" y="${y}" width="${PW}" height="${PH}" rx="16" fill="#1f2628" stroke="${r ? r.color : '#4b5759'}" stroke-width="${on ? 5 : 2}" stroke-opacity="${on || phase === 'setup' ? 1 : .35}" ${role ? '' : `stroke-dasharray="12 10" data-do="join" data-seat="${seat}"`}/>`;
+    const r = role && lookOf(role, seat), on = phase === 'turn' && i === s.turn;
+    g += `<rect x="${x}" y="${y}" width="${PW}" height="${PH}" rx="16" fill="#141428" stroke="${r ? r.color : '#454b80'}" stroke-width="${on ? 5 : 2}" stroke-opacity="${on || phase === 'setup' ? 1 : .35}" ${role ? '' : `stroke-dasharray="12 10" data-do="join" data-seat="${seat}"`}/>`;
     if (!role) g += text(x + PW / 2, y + 54, 'Tap to take this seat', 30, INK, 'h') + text(x + PW / 2, y + 88, 'or set your robot here', 22, MUTE);
     else g += `<circle cx="${x + 44}" cy="${y + 36}" r="23" fill="${r.color}"/>` + text(x + 44, y + 45, r.letter, 26, BG, 'h') + text(x + 78, y + 45, r.name, 26, INK, 'h', 'start');
     if (role && phase === 'setup') {
-      g += text(x + 22, y + 82, r.text, 20, MUTE, 'b', 'start') + text(x + 22, y + 108, glyphs[seat] ? 'Robot linked' : 'Set your robot on this panel, or play by finger', 19, glyphs[seat] ? r.color : MUTE, 'b', 'start');
+      g += text(x + 22, y + 82, r.text, 20, MUTE, 'b', 'start') + text(x + 22, y + 108, glyphs[seat] ? 'Robot linked. Use Color to match it.' : 'Set your robot on this panel, or play by finger', 19, glyphs[seat] ? r.color : MUTE, 'b', 'start');
+      g += btn(x + PW - 356, y + 14, 88, 46, 'Color', 'hue', seat, true, r.color);
       g += btn(x + PW - 262, y + 14, 146, 46, 'Change role', 'role', seat) + btn(x + PW - 106, y + 14, 92, 46, 'Leave', 'leave', seat);
     } else if (role) {
       const p = s.players[i], chips = p.ev.flatMap((c, k) => Array(c).fill(k)), nd = E.need(s, p);
-      chips.forEach((k, j) => { const cx = x + PW - 32 - (chips.length - 1 - j) * 42, full = p.ev[k] >= nd && !s.cured[k]; g += `<rect x="${cx - 18}" y="${y + 13}" width="36" height="46" rx="7" fill="${full ? '#4a5a5e' : '#2c3537'}" ${full ? `stroke="${INK}" stroke-width="2"` : ''} opacity="${s.cured[k] ? .35 : 1}"/>` + shape(k, cx, y + 36, 10); });
+      chips.forEach((k, j) => { const cx = x + PW - 32 - (chips.length - 1 - j) * 42, full = p.ev[k] >= nd && !s.cured[k]; g += `<rect x="${cx - 18}" y="${y + 13}" width="36" height="46" rx="7" fill="${full ? '#3a3f7a' : '#22254a'}" ${full ? `stroke="${INK}" stroke-width="2"` : ''} opacity="${s.cured[k] ? .35 : 1}"/>` + shape(k, cx, y + 36, 10); });
       if (on) {
         for (let j = 0; j < E.ACTIONS; j++) g += `<circle cx="${x + 270 + j * 19}" cy="${y + 36}" r="7" fill="${j < s.acts ? r.color : 'none'}" stroke="${r.color}" stroke-width="2"/>`;
         if (choice) { const w = Math.min(230, (PW - 16) / (choice.length + 1)); choice.forEach((c, j) => { g += btn(x + 10 + j * w, y + 66, w - 6, 48, c.label, 'pick', j, true, r.color, c.k); }); g += btn(x + 10 + choice.length * w, y + 66, Math.min(w, 130) - 6, 48, 'Cancel', 'cancel'); }
@@ -114,7 +124,7 @@ function drawPanels() {
     return `<g ${top(seat) ? `transform="rotate(180 ${x + PW / 2} ${y + PH / 2})"` : ''}>${g}</g>`;
   }).join('');
 }
-const btn = (x, y, w, h, t, what, v = '', ok = true, fill = null, k = null) => `<g ${ok ? `data-do="${what}" data-v="${v}"` : 'opacity=".3"'}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${ok && fill ? fill : '#36474b'}"/>${text(x + w / 2 - (k === null ? 0 : 13), y + h / 2 + 7, t, 19, ok && fill ? BG : INK)}${k === null ? '' : `<circle cx="${x + w - 24}" cy="${y + h / 2}" r="16" fill="${BG}"/>` + shape(k, x + w - 24, y + h / 2, 8)}</g>`;
+const btn = (x, y, w, h, t, what, v = '', ok = true, fill = null, k = null) => `<g ${ok ? `data-do="${what}" data-v="${v}"` : 'opacity=".3"'}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${ok && fill ? fill : '#2b2f5e'}"/>${text(x + w / 2 - (k === null ? 0 : 13), y + h / 2 + 7, t, 19, ok && fill ? BG : INK)}${k === null ? '' : `<circle cx="${x + w - 24}" cy="${y + h / 2}" r="16" fill="${BG}"/>` + shape(k, x + w - 24, y + h / 2, 8)}</g>`;
 function draw() {
   const ghost = phase === 'title' || phase === 'setup'; for (const l of [Lz, Ll, Ln]) l.setAttribute('opacity', ghost ? .28 : 1);
   if (ghost) { const keep = [s, view]; if (!s) { s = E.newGame({roles: [], seed: 5}); s.inf.forEach(a => a.fill(0)); s.forecast = []; view = clone(s); } drawMap(); [s, view] = keep; Lc.innerHTML = ''; Lt.innerHTML = ''; Lx.innerHTML = ''; }
@@ -145,11 +155,11 @@ function setup() {
     <div class="row"><span>Crisis rounds (60-second scrambles)</span>${sw('1', 'On', opt.crisis, 'crisis')}${sw('', 'Off', !opt.crisis, 'crisis')}</div>
     <div class="row">${b('title', 'Back')}<button class="go" data-do="start" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Need two seats' : 'Start'}</button></div>`, {clear: true});
 }
-function takeSeat(seat) { join[seat] = ORDER.find(r => !join.includes(r)); snd.play('collect'); setup(); }
+function takeSeat(seat) { join[seat] = ORDER.find(r => !join.includes(r)); wear(seat, known[glyphs[seat]] || HUES.find(h => !hues.includes(h))); snd.play('collect'); setup(); }
 function begin(state, seatList) {
   epoch++; s = state; view = clone(s); seats = seatList; phase = 'turn'; undo = []; mode = choice = null; cr = null; hold = []; dwell = []; ticker = ''; sheet(''); dev.switcher(false); hint(); settle(); draw();
 }
-const keep = () => { saved = {s: clone(s), seats: [...seats], glyphs: [...glyphs]}; return dev.store(saved, `day ${s.day}, ${E.level(s).name}`); };
+const keep = () => { saved = {s: clone(s), seats: [...seats], glyphs: [...glyphs], hues: [...hues]}; return dev.store(saved, `day ${s.day}, ${E.level(s).name}`); };
 function hint() { if (phase === 'turn') ticker = s.acts ? `${s.acts} action${s.acts > 1 ? 's' : ''} left` : 'No actions left. End the turn.'; }
 
 /* ---------- playing a turn ---------- */
@@ -222,7 +232,7 @@ function after() {
 }
 function gameOver() {
   phase = 'over'; draw(); snd.play(s.over.win ? 'win' : 'lose'); saved = null; dev.clearSave();
-  const e = epoch, L = E.level(s); setTimeout(() => { if (e === epoch) sheet(`<h2 style="color:${s.over.win ? '#4fd08a' : RED}">${s.over.win ? 'Network secured' : 'The company is down'}</h2><p>${s.over.why}</p><p>${L.name} · day ${Math.min(s.day, L.days)} · ${s.breaches} breaches · ${s.cured.filter(Boolean).length} of 4 eradicated · ${s.stats.cleaned} infections cleaned</p><div class="row">${b('again', 'Play again', 'go')}${b('title', 'Main menu')}</div>`, {both: seats.some(top)}); }, FAST ? 0 : 1200);
+  const e = epoch, L = E.level(s); setTimeout(() => { if (e === epoch) sheet(`<h2 style="color:${s.over.win ? '#39ff4a' : RED}">${s.over.win ? 'Network secured' : 'The company is down'}</h2><p>${s.over.why}</p><p>${L.name} · day ${Math.min(s.day, L.days)} · ${s.breaches} breaches · ${s.cured.filter(Boolean).length} of 4 eradicated · ${s.stats.cleaned} infections cleaned</p><div class="row">${b('again', 'Play again', 'go')}${b('title', 'Main menu')}</div>`, {both: seats.some(top)}); }, FAST ? 0 : 1200);
 }
 
 /* ---------- crisis: real time, everyone moves ---------- */
@@ -230,7 +240,7 @@ const STEP = 380, HOLD = 3000, CRISIS = 60000;
 let clockStop = 0, stopAt = 0; const now = () => (stopAt || performance.now()) - clockStop;
 function crisisIntro() {
   phase = 'busy'; draw(); snd.play('crisis');
-  sheet(`<h2 style="color:#ffb93e">Crisis round</h2><p>60 seconds. Everyone moves at once.<br>Stand on each flashing machine until its ring fills.<br>The two joined by a bright line must be held <b>at the same time</b>.</p><div class="row">${b('crisisgo', 'Ready', 'go')}</div>`, {both: seats.some(top)});
+  sheet(`<h2 style="color:#f6f5ff">Crisis round</h2><p>60 seconds. Everyone moves at once.<br>Stand on each flashing machine until its ring fills.<br>The two joined by a bright line must be held <b>at the same time</b>.</p><div class="row">${b('crisisgo', 'Ready', 'go')}</div>`, {both: seats.some(top)});
 }
 function crisisGo() {
   sheet(''); const t = E.crisisTargets(s); phase = 'crisis';
@@ -249,14 +259,14 @@ function crisisTick() {
   const t = now(), dt = Math.min(100, t - cr.last); cr.last = t; cr.left = cr.len - (t - cr.t0);
   cr.runs.forEach((r, i) => { if (r && t - r.t0 >= r.path.length * STEP) { s.players[i].node = r.path[r.path.length - 1]; cr.runs[i] = null; settle(i); drawMap(); } });
   const pair = cr.targets.filter(x => x.pair), pairOk = pair.every(x => standing(x.n));
-  for (const x of cr.targets) if (!x.done && (x.pair ? pairOk : standing(x.n))) { x.p += dt / HOLD; if (x.p >= 1) { x.done = true; snd.play('secure'); ring(x.n, '#4fd08a'); } }
+  for (const x of cr.targets) if (!x.done && (x.pair ? pairOk : standing(x.n))) { x.p += dt / HOLD; if (x.p >= 1) { x.done = true; snd.play('secure'); ring(x.n, '#39ff4a'); } }
   const sec = Math.ceil(cr.left / 1000); if (sec !== cr.sec) { cr.sec = sec; if (sec <= 10) snd.play('tick'); drawCore(); }
   drawTokens(); drawTargets(pair);
   if (cr.left <= 0 || cr.targets.every(x => x.done)) crisisDone();
 }
 function drawTargets(pair) {
-  let g = pair.length === 2 && !pair[0].done ? `<path d="M${NODES[pair[0].n].x} ${NODES[pair[0].n].y}L${NODES[pair[1].n].x} ${NODES[pair[1].n].y}" stroke="#ffb93e" stroke-width="5" stroke-dasharray="18 10" opacity=".8"/>` : '';
-  for (const x of cr.targets) { const {x: X, y: Y} = NODES[x.n]; g += `<circle cx="${X}" cy="${Y}" r="78" fill="none" stroke="${x.done ? '#4fd08a' : '#ffb93e'}" stroke-opacity="${x.done ? 1 : .3 + .3 * Math.abs(Math.sin(now() / 260))}" stroke-width="13"/>`; if (!x.done && x.p > 0) g += `<circle cx="${X}" cy="${Y}" r="78" fill="none" stroke="#4fd08a" stroke-width="13" stroke-dasharray="${(490 * x.p).toFixed(0)} 491" transform="rotate(-90 ${X} ${Y})"/>`; }
+  let g = pair.length === 2 && !pair[0].done ? `<path d="M${NODES[pair[0].n].x} ${NODES[pair[0].n].y}L${NODES[pair[1].n].x} ${NODES[pair[1].n].y}" stroke="#f6f5ff" stroke-width="5" stroke-dasharray="18 10" opacity=".8"/>` : '';
+  for (const x of cr.targets) { const {x: X, y: Y} = NODES[x.n]; g += `<circle cx="${X}" cy="${Y}" r="78" fill="none" stroke="${x.done ? '#39ff4a' : '#f6f5ff'}" stroke-opacity="${x.done ? 1 : .3 + .3 * Math.abs(Math.sin(now() / 260))}" stroke-width="13"/>`; if (!x.done && x.p > 0) g += `<circle cx="${X}" cy="${Y}" r="78" fill="none" stroke="#39ff4a" stroke-width="13" stroke-dasharray="${(490 * x.p).toFixed(0)} 491" transform="rotate(-90 ${X} ${Y})"/>`; }
   let h = Lx.querySelector('#tgt'); if (!h) { h = document.createElementNS('http://www.w3.org/2000/svg', 'g'); h.id = 'tgt'; Lx.appendChild(h); } h.innerHTML = g;
 }
 async function crisisDone() {
@@ -279,7 +289,7 @@ dev.onPieces(list => {
 let look = '';
 setInterval(() => {
   if (frozen) return; const t = performance.now();
-  if (phase === 'setup') { for (const p of pieces) { const seat = SEATS.findIndex(([x, y]) => p.x > x - 20 && p.x < x + PW + 20 && p.y > y - 30 && p.y < y + PH + 30); if (seat >= 0 && (glyphs[seat] !== p.glyph || !join[seat])) { const was = join[seat]; glyphs[seat] = p.glyph; if (was) { snd.play('collect'); setup(); } else takeSeat(seat); } } return; }
+  if (phase === 'setup') { for (const p of pieces) { const seat = SEATS.findIndex(([x, y]) => p.x > x - 20 && p.x < x + PW + 20 && p.y > y - 30 && p.y < y + PH + 30); if (seat >= 0 && (glyphs[seat] !== p.glyph || !join[seat])) { const was = join[seat]; glyphs[seat] = p.glyph; if (was) { if (known[p.glyph]) wear(seat, known[p.glyph]); snd.play('collect'); setup(); } else takeSeat(seat); } } return; }
   if (!s || !['turn', 'crisis', 'busy'].includes(phase)) return;
   if (phase !== 'busy') s.players.forEach((p, i) => {
     const pc = pieceOf(i), n = pc ? nearNode(pc.x, pc.y) : -1;
@@ -319,12 +329,13 @@ function tapNode(n) {
 function command(what, v, seat) {
   const C = {
     title, setup, help, close: () => sheet(''), join: () => takeSeat(+seat),
-    leave: () => { join[v] = null; glyphs[v] = null; setup(); },
+    hue: () => { wear(+v, HUES[(HUES.indexOf(hues[v]) + 1) % 4]); learn(+v); setup(); },
+    leave: () => { join[v] = null; glyphs[v] = null; hues[v] = null; setup(); },
     role: () => { const free = ORDER.filter(r => r === join[v] || !join.includes(r)), i = free.indexOf(join[v]); if (free.length > 1) join[v] = free[(i + 1) % free.length]; else { const o = join.findIndex((r, j) => r && j !== +v); [join[v], join[o]] = [join[o], join[v]]; } setup(); },
     diff: () => { opt.diff = v; setup(); }, crisis: () => { opt.crisis = !!v; setup(); },
-    start: () => { const list = [0, 1, 2, 3].filter(i => join[i]); begin(E.newGame({roles: list.map(i => join[i]), ...opt, seed: (Math.random() * 2 ** 31) | 0}), list); keep(); },
+    start: () => { const list = [0, 1, 2, 3].filter(i => join[i]); list.forEach(learn); begin(E.newGame({roles: list.map(i => join[i]), ...opt, seed: (Math.random() * 2 ** 31) | 0}), list); keep(); },
     again: () => command('start'),
-    continue: () => { const g = saved; if (!g) return; glyphs = [...g.glyphs]; join = [null, null, null, null]; g.seats.forEach((q, i) => { join[q] = g.s.players[i].role; }); opt = {diff: g.s.diff, crisis: g.s.crisis}; begin(clone(g.s), [...g.seats]); if (s.crisisDue) crisisIntro(); },
+    continue: () => { const g = saved; if (!g) return; glyphs = [...g.glyphs]; hues = [...(g.hues || [null, null, null, null])]; join = [null, null, null, null]; g.seats.forEach((q, i) => { join[q] = g.s.players[i].role; }); opt = {diff: g.s.diff, crisis: g.s.crisis}; begin(clone(g.s), [...g.seats]); if (s.crisisDue) crisisIntro(); },
     crisisgo: crisisGo, act: () => { if (phase === 'turn') press(v); }, cancel: () => { mode = choice = null; draw(); },
     pick: () => { const c = choice && choice[+v]; if (!c) return; if (c.next) { choice = c.next; draw(); } else perform(c.a); },
   };
@@ -338,4 +349,4 @@ addEventListener('resize', fit); fit(); document.addEventListener('contextmenu',
 const freeze = on => { if (on === frozen) return; frozen = on; if (on) { stopAt = performance.now(); snd.sleep(); drag.clear(); downs.clear(); } else { clockStop += performance.now() - stopAt; stopAt = 0; snd.wake(); } };
 dev.menu({volume: snd.volume(), onVolume: snd.setVolume, onPause: () => freeze(true), onResume: () => freeze(false), onQuit: () => { if (s && !s.over && phase === 'turn') keep(); }, onMenu: () => { freeze(false); if (s && !s.over && phase === 'turn') keep(); title(); }});
 title();
-window.PZ = {get s() { return s; }, get phase() { return phase; }, get cr() { return cr; }, get pieces() { return pieces; }, get hold() { return hold; }, options: () => E.options(s), command, NODES};
+window.PZ = {get s() { return s; }, get phase() { return phase; }, get cr() { return cr; }, get pieces() { return pieces; }, get hold() { return hold; }, get hues() { return hues; }, options: () => E.options(s), command, NODES};

@@ -2,10 +2,10 @@
 import {ADJ, ATTACKS, NODES, STARTS} from './map.js';
 
 export const ROLES = {
-  hunter: {name: 'Threat Hunter', letter: 'H', color: '#41c7d9', text: 'Everyone sees where the next attacks will land'},
-  forensics: {name: 'Forensics', letter: 'F', color: '#f48fb1', text: 'Needs one less evidence to eradicate'},
-  admin: {name: 'Network Admin', letter: 'N', color: '#e8e15a', text: 'Isolates and reconnects for free'},
-  commander: {name: 'Commander', letter: 'C', color: '#ff9a5c', text: 'Can move teammates with own actions'},
+  hunter: {name: 'Threat Hunter', letter: 'H', color: '#b14dff', text: 'Everyone sees where the next attacks will land'},
+  forensics: {name: 'Forensics', letter: 'F', color: '#ff4fc3', text: 'Needs one less evidence to eradicate'},
+  admin: {name: 'Network Admin', letter: 'N', color: '#fff03a', text: 'Isolates and reconnects for free'},
+  commander: {name: 'Commander', letter: 'C', color: '#ff8a1f', text: 'Can move teammates with own actions'},
 };
 export const LEVELS = {
   easy: {name: 'Drill', need: 4, start: 5, money: 8, rate: [2, 2, 3, 3], step: 7, days: 34, maxBreach: 9},

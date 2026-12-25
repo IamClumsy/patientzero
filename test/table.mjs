@@ -31,6 +31,7 @@ try {
   const day = await p.evaluate(() => PZ.s.day); await p.reload(); await p.waitForSelector('[data-do="continue"]'); await btn(p, 'continue').tap(); ok('continue brings the game back', await p.evaluate(() => PZ.s.day) === day); await p.close();
   // robots, two of them identical
   p = await open(true); await btn(p, 'setup').tap(); await p.evaluate(() => __put(1, 14, 500, 1000)); await p.waitForTimeout(250); await p.evaluate(() => __put(2, 14, 1400, 1000)); await p.waitForTimeout(250); await shot(p, '8-robots');
+  const hue = () => p.evaluate(() => PZ.hues.slice(0, 2).join()); const h0 = await hue(); await btn(p, 'hue', '0').tap(); ok('Color swaps so no two seats match', await hue() !== h0 && new Set((await hue()).split(',')).size === 2);
   ok('setting a robot down takes the seat', await p.locator('[data-do="leave"]').count() === 2); await btn(p, 'start').tap(); await p.waitForTimeout(400); await shot(p, '9-place');
   ok('nothing moves until the robots do', await p.evaluate(() => PZ.s.acts) === 4 && await p.evaluate(() => PZ.s.players[0].node) === 7);
   const put = (i, n) => p.evaluate(([i, n]) => __put(i, 14, PZ.NODES[n].x + 9, PZ.NODES[n].y - 7), [i, n]), a2 = () => p.evaluate(() => PZ.s.players.map(q => q.node).join()), A = () => p.evaluate(() => PZ.s.acts);
