@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Piece Finder</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#14181a;color:#ece7da;font-family:system-ui,Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh}
+#top{position:fixed;left:0;right:0;top:28px;text-align:center;pointer-events:none}
+h1{margin:0;font-size:34px}#top p{margin:6px 0 0;font-size:21px;color:#a9b0a8}
+#seen{position:fixed;left:40px;right:40px;bottom:30px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;font-size:22px;color:#a9b0a8}
+#seen b{display:inline-block;min-width:44px;padding:8px 14px;border-radius:8px;background:#262d2f;color:#ece7da;font-size:30px;text-align:center}
+#seen b.on{background:#f2c14e;color:#14181a}
+</style></head><body><canvas id="c"></canvas>
+<div id="top"><h1>Piece Finder</h1><p id="msg"></p></div><div id="seen"></div>
+<script src="main.js"></script></body></html>

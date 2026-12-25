@@ -1,0 +1,18 @@
+{
+  "name": "patient-zero",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Patient Zero Day: a co-op cyber outbreak game for the Board tabletop console",
+  "type": "module",
+  "scripts": {
+    "pieces": "node tools/piece-finder/build.mjs"
+  },
+  "dependencies": { "@board.fun/web-sdk": "1.0.0-beta.6.1" },
+  "devDependencies": {
+    "@board.fun/web-pack": "1.0.0-beta.3",
+    "@fontsource/chakra-petch": "^5.0.0",
+    "@fontsource/ibm-plex-sans-condensed": "^5.0.0",
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.50.0"
+  }
+}
